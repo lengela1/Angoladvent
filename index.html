@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advent in Angéla's English Classroom</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* SZÍNPALETTA: Klasszikus Karácsony (Zöld/Piros/Arany) */
+            --bg-color: #1a3c34; /* Méregzöld háttér */
+            --card-bg: #2c5a4f; /* Világosabb zöld kártyák */
+            --accent-red: #c0392b; /* Karácsonyi piros */
+            --accent-gold: #f1c40f; /* Arany */
+            --text-color: #ecf0f1; /* Törtfehér szöveg */
+            --btn-hover: #d64541;
+            --modal-overlay: rgba(26, 60, 52, 0.95);
+        }
+
+        body {
+            font-family: 'Open Sans', sans-serif; /* Jól olvasható szövegtörzs */
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Hóesés effekt */
+        .snowflake {
+            color: #fff;
+            font-size: 1em;
+            font-family: Arial;
+            text-shadow: 0 0 2px #fff;
+            position: fixed;
+            top: -10%;
+            z-index: -1;
+            user-select: none;
+            cursor: default;
+            animation-name: snowflakes-fall, snowflakes-shake;
+            animation-duration: 10s, 3s;
+            animation-timing-function: linear, ease-in-out;
+            animation-iteration-count: infinite, infinite;
+            animation-play-state: running, running;
+            opacity: 0.5;
+        }
+        @keyframes snowflakes-fall { 0% { top: -10%; } 100% { top: 100%; } }
+        @keyframes snowflakes-shake { 0% { transform: translateX(0px); } 50% { transform: translateX(80px); } 100% { transform: translateX(0px); } }
+        
+        .header-container { text-align: center; margin-bottom: 40px; z-index: 10; }
+        h1 { 
+            font-family: 'Merriweather', serif; /* Ünnepélyesebb cím betűtípus */
+            margin: 0; 
+            color: var(--accent-gold); 
+            font-size: 2.2rem; /* Kicsit kisebb betűméret, hogy kiférjen */
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            border-bottom: 3px solid var(--accent-red);
+            display: inline-block;
+            padding-bottom: 10px;
+            line-height: 1.2;
+        }
+        .subtitle { 
+            margin-top: 15px; 
+            color: #bdc3c7; 
+            font-size: 1.1rem; 
+            font-style: italic;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 15px;
+            max-width: 900px;
+            width: 100%;
+            z-index: 10;
+            margin-bottom: 50px;
+        }
+
+        .day-box {
+            background-color: var(--card-bg);
+            border: 2px solid var(--accent-gold);
+            border-radius: 8px;
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Merriweather', serif;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            color: var(--accent-gold);
+        }
+
+        .day-box:hover { transform: translateY(-5px); background-color: var(--accent-red); border-color: var(--accent-red); color: white; box-shadow: 0 10px 20px rgba(192, 57, 43, 0.4); }
+        .day-box.locked { background-color: #223a33; border-color: #34493f; cursor: not-allowed; opacity: 0.6; color: #5d7c73; }
+        .day-box.locked:hover { transform: none; box-shadow: none; }
+        .day-box.opened { background-color: var(--accent-gold); border-color: #fff; color: var(--bg-color); }
+
+        /* Modal (Popup) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--modal-overlay);
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid var(--accent-gold);
+        }
+
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 30px; cursor: pointer; color: var(--accent-red); transition: 0.2s; }
+        .close-btn:hover { color: var(--accent-gold); }
+
+        h2 { color: var(--accent-gold); margin-top: 0; font-family: 'Merriweather', serif; font-size: 2rem; border-bottom: 2px solid var(--accent-red); padding-bottom: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px;}
+        .word-type { font-size: 1rem; color: #bdc3c7; font-weight: normal; font-family: 'Open Sans', sans-serif; }
+        .meaning { font-size: 1.2rem; color: #fff; margin-bottom: 25px; line-height: 1.6; font-weight: 400; }
+        
+        .section-box { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 4px solid; }
+        .section-box.examples { border-color: var(--accent-gold); }
+        .section-box.tasks { border-color: var(--accent-red); }
+        
+        .section-title { font-weight: 600; text-transform: uppercase; font-size: 0.9rem; display: block; margin-bottom: 15px; letter-spacing: 1px; color: var(--accent-gold); opacity: 0.9; }
+        
+        /* Példamondatok stílusa */
+        ul { margin: 0; padding-left: 0; list-style-type: none; }
+        li.example-item { 
+            margin-bottom: 15px; 
+            padding: 12px; 
+            background: rgba(255,255,255,0.05); 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.2s;
+            position: relative;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        li.example-item:hover { background: rgba(255,255,255,0.1); }
+        
+        .en-line { display: flex; align-items: center; justify-content: space-between; gap: 10px;}
+        .en-text { font-weight: 600; flex-grow: 1; color: #fff; }
+        .hu-text { 
+            display: none; 
+            color: #bdc3c7; 
+            font-style: italic; 
+            margin-top: 8px; 
+            font-size: 0.95em; 
+            border-top: 1px solid rgba(241, 196, 15, 0.3); 
+            padding-top: 8px;
+        }
+
+        /* Hangszóró gomb */
+        .speak-btn {
+            background: none; border: none; cursor: pointer; font-size: 1.3rem; margin-left: 5px; opacity: 0.7; transition: 0.2s;
+        }
+        .speak-btn:hover { opacity: 1; transform: scale(1.1); color: var(--accent-gold); }
+        #mainSpeakBtn { color: var(--accent-gold); }
+
+        /* Feladatok stílusa */
+        .task-item { margin-bottom: 20px; border-bottom: 1px dashed var(--accent-red); padding-bottom: 15px; }
+        .task-question { margin-bottom: 10px; display: block; font-weight: 400; line-height: 1.4;}
+        .check-btn {
+            background-color: var(--accent-red); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: 0.2s;
+        }
+        .check-btn:hover { background-color: var(--btn-hover); }
+        .task-answer {
+            display: none; color: var(--accent-gold); margin-top: 10px; font-weight: 600; font-style: italic; padding-left: 10px; border-left: 3px solid var(--accent-gold);
+        }
+        
+        b { color: var(--accent-gold); font-weight: 700; }
+        .hint { font-size: 0.8rem; color: #bdc3c7; text-align: right; margin-top: -10px; margin-bottom: 15px; display: block; opacity: 0.8;}
+
+        .dev-btn {
+            position: fixed; bottom: 10px; right: 10px; opacity: 0.3; 
+            background: var(--card-bg); border: 1px solid var(--accent-gold); color: var(--accent-gold); font-size: 10px; cursor: pointer; padding: 5px; border-radius: 5px;
+        }
+        .dev-btn:hover { opacity: 1; }
+
+    </style>
+</head>
+<body>
+
+    <div class="snowflake" style="left: 10%; animation-delay: 0s;">❄</div>
+    <div class="snowflake" style="left: 20%; animation-delay: 2s;">❅</div>
+    <div class="snowflake" style="left: 30%; animation-delay: 4s;">❆</div>
+    <div class="snowflake" style="left: 40%; animation-delay: 1s;">❄</div>
+    <div class="snowflake" style="left: 50%; animation-delay: 8s;">❅</div>
+    <div class="snowflake" style="left: 60%; animation-delay: 6s;">❆</div>
+    <div class="snowflake" style="left: 70%; animation-delay: 2.5s;">❄</div>
+    <div class="snowflake" style="left: 80%; animation-delay: 1s;">❅</div>
+    <div class="snowflake" style="left: 90%; animation-delay: 3s;">❆</div>
+
+    <div class="header-container">
+        <h1>Advent in Angéla's English Classroom</h1>
+        <div class="subtitle">Napi egy lépés a magabiztosabb angol felé. Good luck! 🎄</div>
+    </div>
+    
+    <div class="calendar-grid" id="calendar"></div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            
+            <h2 id="wordTitleContainer">
+                <span id="wordTitle">Word</span> 
+                <button class="speak-btn" id="mainSpeakBtn" title="Kiejtés">🔊</button>
+                <span class="word-type" id="wordType"></span>
+            </h2>
+            <p id="wordMeaning" class="meaning"></p>
+            
+            <div class="section-box examples">
+                <span class="section-title">Példamondatok (Kattints rájuk a fordításért!):</span>
+                <ul id="exampleList"></ul>
+            </div>
+
+            <div class="section-box tasks">
+                <span class="section-title">Napi Nyelvtan & Szókincs Teszt:</span>
+                <div id="taskList"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="dev-btn" id="devMode">Teszt Mód (kinyit mindent)</button>
+
+    <script>
+        // --- SPEECH SYNTHESIS SETUP ---
+        function speakText(text, e) {
+            if(e) e.stopPropagation();
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-GB'; // Brit angol
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("A böngésződ sajnos nem támogatja a hangos felolvasást.");
+            }
+        }
+        window.speechSynthesis.onvoiceschanged = () => {};
+
+        // --- ADATBÁZIS: A2/B1 Tanuló Verzió (24 nap) ---
+        // q = kérdés, a = válasz (mindig van ellenőrző gomb)
+        const calendarData = [
+            {
+                day: 1,
+                word: "Ornament",
+                type: "(noun)",
+                meaning: "Dísz, dekoráció (különösen karácsonyfadísz).",
+                examples: [
+                    { en: "We bought some new glass <b>ornaments</b> for the tree.", hu: "Vettünk néhány új üvegdíszt a fára." },
+                    { en: "Be careful with that fragile <b>ornament</b>!", hu: "Óvatosan azzal a törékeny dísszel!" }
+                ],
+                tasks: [
+                    { q: "Szókincs: Melyik ige illik hozzá? 'To ______ the tree with ornaments.' (díszíteni)", a: "decorate" },
+                    { q: "Nyelvtan (Többesszám): Mi az 'ornament' többesszáma? Írd le.", a: "ornaments" }
+                ]
+            },
+            {
+                day: 2,
+                word: "To look forward to",
+                type: "(phrasal verb)",
+                meaning: "Nagyon várni valamit, örömmel gondolni valamire. (Fontos: utána -ing jön!)",
+                examples: [
+                    { en: "I am <b>looking forward to</b> the Christmas holidays.", hu: "Nagyon várom a karácsonyi ünnepeket." },
+                    { en: "Are you <b>looking forward to</b> opening your presents?", hu: "Várod már, hogy kinyisd az ajándékaidat?" }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Gerund): Egészítsd ki a mondatot helyesen: 'He is looking forward to _____ (see) you.'", a: "seeing" },
+                    { q: "Szókincs (Szinonima): Melyik szó fejez ki hasonló érzést? a) Dreading b) Anticipating", a: "b) Anticipating (Várakozással tekinteni valamire)" }
+                ]
+            },
+            {
+                day: 3,
+                word: "Cozy",
+                type: "(adjective)",
+                meaning: "Hangulatos, kényelmes, otthonos, meleg (pl. egy szoba, egy takaró).",
+                examples: [
+                    { en: "Our living room is so <b>cozy</b> with the fireplace lit.", hu: "A nappalink olyan hangulatos a begyújtott kandallóval." },
+                    { en: "I want to wear something warm and <b>cozy</b> today.", hu: "Valami meleget és kényelmeset akarok ma viselni." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Ellentét): Mi a 'cozy' ellentéte? a) Comfortable b) Uncomfortable", a: "b) Uncomfortable (Kényelmetlen)" },
+                    { q: "Mondatalkotás: Rendezd sorba a szavakat: blanket / soft / This / cozy / is / and", a: "This blanket is soft and cozy." }
+                ]
+            },
+            {
+                day: 4,
+                word: "To wrap",
+                type: "(verb)",
+                meaning: "Becsomagolni (ajándékot).",
+                examples: [
+                    { en: "Have you finished <b>wrapping</b> all the presents?", hu: "Befejezted már az összes ajándék becsomagolását?" },
+                    { en: "I am terrible at <b>wrapping</b> gifts; they always look messy.", hu: "Szörnyű vagyok ajándékcsomagolásban; mindig rendetlenül néznek ki." }
+                ],
+                tasks: [
+                    { q: "Szókincs: Hogy hívják a csomagolópapírt angolul? 'Wrapping ______'", a: "paper" },
+                    { q: "Nyelvtan (Igeidők): Fordítsd le: 'Tegnap becsomagoltam az ajándékokat.' (Past Simple)", a: "I wrapped the presents yesterday." }
+                ]
+            },
+            {
+                day: 5,
+                word: "Chimney",
+                type: "(noun)",
+                meaning: "Kémény (ahol a Mikulás bejön a hagyomány szerint).",
+                examples: [
+                    { en: "Santa Claus comes down the <b>chimney</b> on Christmas Eve.", hu: "A Mikulás lejön a kéményen szenteste." },
+                    { en: "Smoke is coming out of the <b>chimney</b>.", hu: "Füst jön ki a kéményből." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Kapcsolódó szó): Mi van a kémény alatt a házban? (Kandalló angolul)", a: "Fireplace" },
+                    { q: "Nyelvtan (Prepositions): Santa comes ______ the chimney. (down/up/over)", a: "down" }
+                ]
+            },
+            {
+                day: 6,
+                word: "Festive",
+                type: "(adjective)",
+                meaning: "Ünnepi, ünnepélyes hangulatú.",
+                examples: [
+                    { en: "The whole city looks very <b>festive</b> with the lights.", hu: "Az egész város nagyon ünnepinek tűnik a fényekkel." },
+                    { en: "I am not in a <b>festive</b> mood yet.", hu: "Még nem vagyok ünnepi hangulatban." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Szóképzés): Mi a főnév a 'festive' melléknévből? (Ünnep/Fesztivál)", a: "Festival" },
+                    { q: "Mondatalkotás: Készíts egy mondatot a 'festive season' kifejezéssel.", a: "Saját mondat (pl. December is the festive season.)" }
+                ]
+            },
+            {
+                day: 7,
+                word: "To Decorate",
+                type: "(verb)",
+                meaning: "Díszíteni, feldíszíteni.",
+                examples: [
+                    { en: "We usually <b>decorate</b> the Christmas tree on December 24th.", hu: "Általában december 24-én díszítjük fel a karácsonyfát." },
+                    { en: "The streets are <b>decorated</b> with bright lights.", hu: "Az utcák fényes lámpákkal vannak feldíszítve." }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Passzív szerkezet): 'They decorate the tree.' -> Tedd passzívba: 'The tree _____ decorated.'", a: "is" },
+                    { q: "Szókincs (Collocation): Mit szoktunk még díszíteni a fán kívül karácsonykor? (Ház, szoba...)", a: "House / Room / Streets" }
+                ]
+            },
+            {
+                day: 8,
+                word: "Mistletoe",
+                type: "(noun)",
+                meaning: "Fagyöngy. (A hagyomány szerint csókolózni kell alatta).",
+                examples: [
+                    { en: "They kissed under the <b>mistletoe</b>.", hu: "Megcsókolták egymást a fagyöngy alatt." },
+                    { en: "Hanging <b>mistletoe</b> is an old Christmas tradition.", hu: "A fagyöngy felakasztása egy régi karácsonyi hagyomány." }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Prepositions): Melyik elöljárószó kell? 'Under' vagy 'Over' the mistletoe?", a: "Under" },
+                    { q: "Szövegértés: Mi a teendő, ha fagyöngy alatt állsz valakivel a példa szerint?", a: "Meg kell csókolni (Kiss them)." }
+                ]
+            },
+            {
+                day: 9,
+                word: "Generous",
+                type: "(adjective)",
+                meaning: "Nagyvonalú, adakozó.",
+                examples: [
+                    { en: "Thank you for your <b>generous</b> gift!", hu: "Köszönöm a nagyvonalú ajándékodat!" },
+                    { en: "Christmas is a time to be <b>generous</b> to others.", hu: "A karácsony az az időszak, amikor nagyvonalúnak kell lennünk másokkal." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Ellentét): Mi a 'generous' ellentéte? (Fösvény/Irígy) St...?", a: "Stingy (vagy Mean)" },
+                    { q: "Nyelvtan (Főnévképzés): Mi a 'generous' főnévi alakja? (Nagyvonalúság) Generos...?", a: "Generosity" }
+                ]
+            },
+            {
+                day: 10,
+                word: "Snowflake",
+                type: "(noun)",
+                meaning: "Hópihe. (Nincs két egyforma!)",
+                examples: [
+                    { en: "Look at that giant <b>snowflake</b> landing on the window!", hu: "Nézd azt az óriási hópihét, ami az ablakra esik!" },
+                    { en: "The children cut paper <b>snowflakes</b> at school.", hu: "A gyerekek papírhópihéket vágtak ki az iskolában." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Összetett szó): Melyik két szóból áll a 'snowflake'? Snow + ______", a: "flake (pehely)" },
+                    { q: "Nyelvtan (Megszámlálhatóság): A 'snowflake' megszámlálható (countable) vagy nem (uncountable)?", a: "Countable (egy hópihe, két hópihe...)" }
+                ]
+            },
+            {
+                day: 11,
+                word: "To bake",
+                type: "(verb)",
+                meaning: "Sütni (általában süteményt, kenyeret sütőben).",
+                examples: [
+                    { en: "We are going to <b>bake</b> gingerbread cookies today.", hu: "Ma mézeskalácsot fogunk sütni." },
+                    { en: "The house smells delicious when my mom is <b>baking</b>.", hu: "A háznak finom illata van, amikor anyukám süt." }
+                ],
+                tasks: [
+                    { q: "Szókincs: Hogy hívják a pékséget angolul?", a: "Bakery" },
+                    { q: "Nyelvtan (Jövő idő): Fordítsd le: 'Holnap sütni fogok.' (használj 'will' vagy 'going to'-t).", a: "I will bake tomorrow. / I am going to bake tomorrow." }
+                ]
+            },
+            {
+                day: 12,
+                word: "Present / Gift",
+                type: "(noun)",
+                meaning: "Ajándék. (Mindkét szó használatos).",
+                examples: [
+                    { en: "I received a lovely <b>present</b> from my grandmother.", hu: "Kaptam egy szép ajándékot a nagymamámtól." },
+                    { en: "What is the best <b>gift</b> you have ever given?", hu: "Mi a legjobb ajándék, amit valaha adtál?" }
+                ],
+                tasks: [
+                    { q: "Szókincs (Ige): Melyik ige jelenti azt, hogy 'ajándékot kapni'? To r______ a gift.", a: "receive" },
+                    { q: "Nyelvtan (Rendhagyó igék): Mi a 'give' (adni) múlt ideje és 3. alakja? Give - _____ - _____", a: "Gave - Given" }
+                ]
+            },
+            {
+                day: 13,
+                word: "Candle",
+                type: "(noun)",
+                meaning: "Gyertya.",
+                examples: [
+                    { en: "We light four <b>candles</b> on the Advent wreath.", hu: "Négy gyertyát gyújtunk az adventi koszorún." },
+                    { en: "Be careful not to burn yourself on the <b>candle</b>.", hu: "Vigyázz, nehogy megégesd magad a gyertyával." }
+                ],
+                tasks: [
+                    { q: "Szókincs: Hogy mondják angolul: 'meggyújtani egy gyertyát'? To ______ a candle.", a: "light" },
+                    { q: "Szókincs: Hogy hívják az 'Adventi koszorút'? Advent W...?", a: "Wreath" }
+                ]
+            },
+            {
+                day: 14,
+                word: "Frozen",
+                type: "(adjective)",
+                meaning: "Fagyott, befagyott.",
+                examples: [
+                    { en: "The lake is completely <b>frozen</b>; we can go ice skating.", hu: "A tó teljesen befagyott; mehetünk korcsolyázni." },
+                    { en: "My fingers are <b>frozen</b>, it's so cold outside!", hu: "Azz ujjaim lefagytak, olyan hideg van kint!" }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Igeképzés): Melyik igéből származik a 'frozen'? (Fagyni) To f...?", a: "Freeze" },
+                    { q: "Mondatalkotás: Írj egy mondatot a 'frozen' szóval a télről.", a: "Saját mondat (pl. The ground is frozen in winter.)" }
+                ]
+            },
+            {
+                day: 15,
+                word: "Reindeer",
+                type: "(noun)",
+                meaning: "Rénszarvas. (Santa segítői).",
+                examples: [
+                    { en: "Santa's sleigh is pulled by <b>reindeer</b>.", hu: "A Mikulás szánját rénszarvasok húzzák." },
+                    { en: "Rudolph is the most famous <b>reindeer</b>.", hu: "Rudolf a leghíresebb rénszarvas." }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Többesszám): Mi a 'reindeer' többesszáma? (Vigyázz, rendhagyó!)", a: "reindeer (ugyanaz, mint az egyes szám!)" },
+                    { q: "Szókincs: Hogy hívják a Mikulás járművét, amit a rénszarvasok húznak? (Szán)", a: "Sleigh" }
+                ]
+            },
+            {
+                day: 16,
+                word: "To celebrate",
+                type: "(verb)",
+                meaning: "Ünnepelni.",
+                examples: [
+                    { en: "How do you usually <b>celebrate</b> Christmas in your family?", hu: "Hogyan szoktátok ünnepelni a karácsonyt a családotokban?" },
+                    { en: "We are <b>celebrating</b> with a big family dinner.", hu: "Egy nagy családi vacsorával ünneplünk." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Főnévképzés): Mi a 'celebrate' főnévi alakja? (Ünnepség) Celebr...", a: "Celebration" },
+                    { q: "Nyelvtan (Adverbs of frequency): Tedd a helyes helyre a 'usually' szót: 'We celebrate Christmas at home.'", a: "We usually celebrate Christmas at home." }
+                ]
+            },
+            {
+                day: 17,
+                word: "Stocking",
+                type: "(noun)",
+                meaning: "Karácsonyi zokni/harisnya (amit a kandallóra akasztanak ajándékoknak).",
+                examples: [
+                    { en: "The children hung their <b>stockings</b> by the fireplace.", hu: "A gyerekek felakasztották a zoknijaikat a kandalló mellé." },
+                    { en: "My <b>stocking</b> was filled with candy and small toys.", hu: "A zoknim tele volt édességgel és kis játékokkal." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Ige): Melyik ige jelenti: 'felakasztani' (pl. a zoknit)? To h...", a: "hang" },
+                    { q: "Mondatalkotás: Mit szeretnél találni a zoknidban? 'I would like to find... in my stocking.'", a: "Saját válasz (pl. chocolate, money, a phone...)" }
+                ]
+            },
+            {
+                day: 18,
+                word: "Joyful",
+                type: "(adjective)",
+                meaning: "Örömteli, vidám.",
+                examples: [
+                    { en: "Christmas is a <b>joyful</b> time of year.", hu: "A karácsony az év örömteli időszaka." },
+                    { en: "They sang <b>joyful</b> songs together.", hu: "Örömteli dalokat énekeltek együtt." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Főnév): Mi a 'joyful' tőszava (főnév)? (Öröm)", a: "Joy" },
+                    { q: "Szókincs (Szinonima): Mondj egy másik szót arra, hogy 'boldog/vidám' (H... vagy M...).", a: "Happy / Merry" }
+                ]
+            },
+            {
+                day: 19,
+                word: "To gather",
+                type: "(verb)",
+                meaning: "Összegyűlni, összegyűjteni.",
+                examples: [
+                    { en: "The whole family <b>gathers</b> together for Christmas dinner.", hu: "Az egész család összegyűlik a karácsonyi vacsorára." },
+                    { en: "Let's <b>gather</b> around the Christmas tree.", hu: "Gyűljünk össze a karácsonyfa körül." }
+                ],
+                tasks: [
+                    { q: "Nyelvtan (Phrasal verb): Mit jelent a 'get together'? (Hasonló a gather-hez).", a: "Összejönni, találkozni." },
+                    { q: "Mondatalkotás: Fordítsd le: 'Szeretek összegyűlni a barátaimmal.'", a: "I like to gather with my friends. (vagy: I like gathering with my friends.)" }
+                ]
+            },
+            {
+                day: 20,
+                word: "Tradition",
+                type: "(noun)",
+                meaning: "Hagyomány.",
+                examples: [
+                    { en: "It is a family <b>tradition</b> to watch a Christmas movie on Eve.", hu: "Családi hagyomány, hogy Szenteste megnézünk egy karácsonyi filmet." },
+                    { en: "Different countries have different Christmas <b>traditions</b>.", hu: "A különböző országoknak különböző karácsonyi hagyományaik vannak." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Melléknévképzés): Mi a 'tradition' melléknévi alakja? (Hagyományos) Tradition...", a: "Traditional" },
+                    { q: "Beszédtéma (Nincs ellenőrzés): Mi a kedvenc családi hagyományod karácsonykor?", a: "Gondold végig angolul!" }
+                ]
+            },
+            {
+                day: 21,
+                word: "Sparkling",
+                type: "(adjective)",
+                meaning: "Ragyogó, csillogó (vagy szénsavas ital).",
+                examples: [
+                    { en: "I love the <b>sparkling</b> lights on the tree.", hu: "Imádom a ragyogó fényeket a fán." },
+                    { en: "She wore a <b>sparkling</b> dress to the party.", hu: "Egy csillogó ruhát viselt a partin." }
+                ],
+                tasks: [
+                    { q: "Szókincs (Ige): Mit csinál egy csillag? It s... (Ragyog)", a: "shines / sparkles" },
+                    { q: "Szókincs: Hogy mondják a 'szénsavas vizet' angolul? (Sparkling...)", a: "Sparkling water" }
+                ]
+            },
+            {
+                day: 22,
+                word: "Midnight Mass",
+                type: "(noun phrase)",
+                meaning: "Éjféli mise.",
+                examples: [
+                    { en: "Many people go to <b>Midnight Mass</b> on Christmas Eve.", hu: "Sokan mennek éjféli misére Szenteste." },
+                    { en: "The church is full during <b>Midnight Mass</b>.", hu: "A templom tele van az éjféli mise alatt." }
+                ],
+                tasks: [
+                    { q: "Kultúra: Mikor van a 'Midnight Mass'? (Dátum és napszak)", a: "December 24-én éjjel (Christmas Eve night)." },
+                    { q: "Szókincs: Hogy hívják a templomot angolul?", a: "Church" }
+                ]
+            },
+            {
+                day: 23,
+                word: "Christmas Eve",
+                type: "(noun phrase)",
+                meaning: "Szenteste (December 24.).",
+                examples: [
+                    { en: "In Hungary, we open presents on <b>Christmas Eve</b>.", hu: "Magyarországon Szenteste nyitjuk ki az ajándékokat." },
+                    { en: "<b>Christmas Eve</b> is the day before Christmas Day.", hu: "Szenteste a karácsony első napja előtti nap." }
+                ],
+                tasks: [
+                    { q: "Kultúra: Mikor nyitják az ajándékokat Angliában/USA-ban? (Eve vagy Day?)", a: "Christmas Day (Dec 25. reggel)" },
+                    { q: "Nyelvtan (Prepositions): Melyik elöljáró kell a napokhoz? (___ Christmas Eve) in/on/at", a: "on" }
+                ]
+            },
+            {
+                day: 24,
+                word: "Merry Christmas!",
+                type: "(exclamation)",
+                meaning: "Boldog Karácsonyt!",
+                examples: [
+                    { en: "We wish you a <b>Merry Christmas</b> and a Happy New Year!", hu: "Boldog Karácsonyt és Boldog Új Évet kívánunk!" },
+                    { en: "He shouted '<b>Merry Christmas</b>' to everyone.", hu: "Mindenkinek 'Boldog Karácsonyt'-ot kiáltott." }
+                ],
+                tasks: [
+                    { q: "Szókincs: Hogy mondják másképp USA-ban? 'Happy h...'", a: "Happy Holidays" },
+                    { q: "Záró feladat: Kívánj Boldog Karácsonyt Angélának angolul! :)", a: "Merry Christmas, Angéla!" }
+                ]
+            }
+        ];
+
+        // --- LOGIKA ---
+        const grid = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const devModeBtn = document.getElementById('devMode');
+        
+        // HANGSZÓRÓ GOMBOK kezelése
+        document.getElementById('mainSpeakBtn').addEventListener('click', (e) => {
+            const word = document.getElementById('wordTitle').innerText;
+            speakText(word, e);
+        });
+
+        const now = new Date();
+        const currentMonth = now.getMonth(); 
+        const currentDay = now.getDate();
+        
+        let testMode = false;
+
+        devModeBtn.addEventListener('click', () => {
+            testMode = !testMode;
+            devModeBtn.innerText = testMode ? "Teszt Mód: BE" : "Teszt Mód (kinyit mindent)";
+            renderCalendar();
+        });
+
+        function renderCalendar() {
+            grid.innerHTML = '';
+            calendarData.forEach(data => {
+                const box = document.createElement('div');
+                box.classList.add('day-box');
+                box.innerText = data.day;
+
+                const isDec = currentMonth === 11; 
+                const isUnlockable = (isDec && data.day <= currentDay) || testMode;
+
+                if (!isUnlockable) {
+                    box.classList.add('locked');
+                    box.title = "Ez az ablak még zárva van! Várj a napjára.";
+                } else {
+                    box.classList.add('opened');
+                    box.onclick = () => openDay(data);
+                }
+                grid.appendChild(box);
+            });
+        }
+
+        function openDay(data) {
+            document.getElementById('wordTitle').innerText = data.word;
+            document.getElementById('wordType').innerText = data.type;
+            document.getElementById('wordMeaning').innerText = data.meaning;
+            
+            // PÉLDAMONDATOK
+            const exList = document.getElementById('exampleList');
+            exList.innerHTML = '';
+            
+            data.examples.forEach(ex => {
+                const li = document.createElement('li');
+                li.className = 'example-item';
+                li.innerHTML = `
+                    <div class="en-line">
+                        <span class="en-text">🇬🇧 ${ex.en}</span>
+                        <button class="speak-btn" title="Kiejtés meghallgatása">🔊</button>
+                    </div>
+                    <span class="hu-text">🇭🇺 ${ex.hu}</span>
+                `;
+                
+                const speakBtn = li.querySelector('.speak-btn');
+                speakBtn.onclick = (e) => speakText(ex.en, e);
+
+                li.onclick = function(e) {
+                    if(e.target === speakBtn) return;
+                    const huText = this.querySelector('.hu-text');
+                    huText.style.display = (huText.style.display === 'block') ? 'none' : 'block';
+                };
+                
+                exList.appendChild(li);
+            });
+
+            // FELADATOK (Kérdés + Gomb + Rejtett válasz)
+            const tList = document.getElementById('taskList');
+            tList.innerHTML = '';
+            data.tasks.forEach(task => {
+                const div = document.createElement('div');
+                div.className = 'task-item';
+                
+                const question = document.createElement('span');
+                question.className = 'task-question';
+                question.innerHTML = "❓ " + task.q;
+                
+                const btn = document.createElement('button');
+                btn.className = 'check-btn';
+                btn.innerText = 'Megoldás ellenőrzése';
+                
+                const answer = document.createElement('div');
+                answer.className = 'task-answer';
+                answer.innerHTML = "✅ " + task.a;
+
+                btn.onclick = () => {
+                    if (answer.style.display === 'block') {
+                        answer.style.display = 'none';
+                        btn.innerText = 'Megoldás ellenőrzése';
+                    } else {
+                        answer.style.display = 'block';
+                        btn.innerText = 'Elrejtés';
+                    }
+                };
+
+                div.appendChild(question);
+                div.appendChild(btn);
+                div.appendChild(answer);
+                tList.appendChild(div);
+            });
+
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        renderCalendar();
+    </script>
+</body>
+</html>
